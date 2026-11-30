@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vidoo - Regarde et partage</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #101114;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  height: 70px;
+  background: #18191e;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  gap: 15px;
+}
+
+.logo {
+  color: #ff385c;
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.search {
+  width: 40%;
+  padding: 13px;
+  border-radius: 25px;
+  border: 1px solid #444;
+  background: #25262d;
+  color: white;
+  outline: none;
+}
+
+button {
+  background: #ff385c;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #e62449;
+}
+
+.layout {
+  display: flex;
+}
+
+aside {
+  width: 210px;
+  min-height: calc(100vh - 70px);
+  background: #18191e;
+  padding: 25px 15px;
+  flex-shrink: 0;
+}
+
+aside p {
+  padding: 15px;
+  cursor: pointer;
+  border-radius: 10px;
+  margin-bottom: 5px;
+}
+
+aside p:hover {
+  background: #303139;
+}
+
+main {
+  padding: 25px;
+  width: 100%;
+}
+
+h2 {
+  margin-bottom: 20px;
+}
+
+.categories {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 25px;
+}
+
+.category {
+  background: #292a31;
+  padding: 10px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.category.active,
+.category:hover {
+  background: white;
+  color: black;
+}
+
+.videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 22px;
+}
+
+.video-card {
+  cursor: pointer;
+  min-width: 0;
+}
+
+.thumbnail {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #292a31;
+  border-radius: 13px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-card h3 {
+  font-size: 16px;
+  margin-bottom: 7px;
+}
+
+.video-card p {
+  color: #aaa;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+#player {
+  display: none;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+#player video {
+  width: 100%;
+  max-height: 65vh;
+  background: black;
+  border-radius: 12px;
+}
+
+#player h2 {
+  margin-top: 20px;
+}
+
+#uploadInput {
+  display: none;
+}
+
+@media(max-width: 650px) {
+  header {
+    padding: 0 12px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 70px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .logo {
+    font-size: 24px;
+  }
+
+  .search {
+    width: 100%;
+    order: 3;
+  }
+
+  aside {
+    width: 65px;
+    padding: 15px 5px;
+  }
+
+  aside p {
+    font-size: 0;
+    text-align: center;
+    padding: 13px 3px;
+  }
+
+  main {
+    padding: 15px 10px;
+  }
+
+  .videos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .video-card h3 {
+    font-size: 13px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">▶ Vidoo</div>
+
+  <input
+    class="search"
+    id="search"
+    type="search"
+    placeholder="Rechercher une vidéo..."
+    oninput="renderVideos()"
+  >
+
+  <button onclick="document.getElementById('uploadInput').click()">
+    + Publier
+  </button>
+
+  <input type="file" id="uploadInput" accept="video/*">
+</header>
+
+<div class="layout">
+
+<aside>
+  <p onclick="showHome()">🏠 Accueil</p>
+  <p onclick="filterCategory('Tous')">🔥 Découvrir</p>
+  <p onclick="filterCategory('Musique')">🎵 Musique</p>
+  <p onclick="filterCategory('Gaming')">🎮 Gaming</p>
+  <p onclick="filterCategory('Sport')">⚽ Sport</p>
+  <p onclick="filterCategory('Divertissement')">🎬 Divertissement</p>
+</aside>
+
+<main>
+
+<div id="home">
+
+  <h2>Découvre les vidéos</h2>
+
+  <div class="categories">
+    <div class="category active" onclick="filterCategory('Tous')">Tout</div>
+    <div class="category" onclick="filterCategory('Musique')">Musique</div>
+    <div class="category" onclick="filterCategory('Gaming')">Gaming</div>
+    <div class="category" onclick="filterCategory('Sport')">Sport</div>
+    <div class="category" onclick="filterCategory('Divertissement')">Divertissement</div>
+  </div>
+
+  <div class="videos" id="videoGrid"></div>
+
+</div>
+
+<div id="player">
+  <button onclick="showHome()">← Retour</button>
+
+  <br><br>
+
+  <video id="videoPlayer" controls playsinline></video>
+
+  <h2 id="videoTitle"></h2>
+  <p id="videoDescription"></p>
+</div>
+
+</main>
+</div>
+
+<script>
+let videos = [
+  {
+    title: "Bienvenue sur Vidoo",
+    author: "Vidoo",
+    category: "Divertissement",
+    description: "Bienvenue sur ta nouvelle plateforme vidéo !",
+    thumbnail: "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=600",
+    url: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+  },
+  {
+    title: "Découvre la musique",
+    author: "Vidoo Music",
+    category: "Musique",
+    description: "Une vidéo de démonstration.",
+    thumbnail: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=600",
+    url: "https://www.w3schools.com/html/mov_bbb.mp4"
+  },
+  {
+    title: "Gaming et divertissement",
+    author: "Vidoo Gaming",
+    category: "Gaming",
+    description: "Une autre vidéo de démonstration.",
+    thumbnail: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600",
+    url: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+  }
+];
+
+let currentCategory = "Tous";
+
+function renderVideos() {
+  const grid = document.getElementById("videoGrid");
+  const search = document.getElementById("search").value.toLowerCase();
+
+  grid.innerHTML = "";
+
+  const filtered = videos.filter(video => {
+    const matchesSearch =
+      video.title.toLowerCase().includes(search) ||
+      video.author.toLowerCase().includes(search);
+
+    const matchesCategory =
+      currentCategory === "Tous" ||
+      video.category === currentCategory;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  filtered.forEach((video) => {
+    const card = document.createElement("div");
+    card.className = "video-card";
+
+    const thumbnail = document.createElement("div");
+    thumbnail.className = "thumbnail";
+
+    const img = document.createElement("img");
+    img.src = video.thumbnail;
+    img.alt = video.title;
+
+    const title = document.createElement("h3");
+    title.textContent = video.title;
+
+    const author = document.createElement("p");
+    author.textContent = video.author;
+
+    thumbnail.appendChild(img);
+    card.append(thumbnail, title, author);
+
+    card.onclick = () => playVideo(video);
+
+    grid.appendChild(card);
+  });
+
+  if (filtered.length === 0) {
+    grid.textContent = "Aucune vidéo trouvée.";
+  }
+}
+
+function playVideo(video) {
+  document.getElementById("home").style.display = "none";
+  document.getElementById("player").style.display = "block";
+
+  const player = document.getElementById("videoPlayer");
+
+  player.pause();
+  player.src = video.url;
+  player.load();
+
+  document.getElementById("videoTitle").textContent = video.title;
+  document.getElementById("videoDescription").textContent =
+    video.description + " • Publié par " + video.author;
+
+  window.scrollTo(0, 0);
+}
+
+function showHome() {
+  const player = document.getElementById("videoPlayer");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+
+  document.getElementById("player").style.display = "none";
+  document.getElementById("home").style.display = "block";
+}
+
+function filterCategory(category) {
+  currentCategory = category;
+  showHome();
+
+  document.querySelectorAll(".category").forEach(element => {
+    element.classList.toggle(
+      "active",
+      element.textContent === category ||
+      (category === "Tous" && element.textContent === "Tout")
+    );
+  });
+
+  renderVideos();
+}
+
+document.getElementById("uploadInput").addEventListener("change", function(event) {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("video/")) {
+    alert("Choisis un fichier vidéo valide.");
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+
+  videos.unshift({
+    title: file.name.replace(/\.[^/.]+$/, ""),
+    author: "Ma chaîne",
+    category: "Divertissement",
+    description: "Vidéo publiée sur Vidoo.",
+    thumbnail: "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=600",
+    url: url
+  });
+
+  currentCategory = "Tous";
+  document.getElementById("search").value = "";
+  renderVideos();
+
+  alert("Ta vidéo a été ajoutée à Vidoo !");
+  event.target.value = "";
+});
+
+renderVideos();
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidoo - Vidéos sans limites</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#101116;color:white;font-family:Arial,sans-serif}
+header{height:70px;background:#191a20;display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:15px;position:sticky;top:0;z-index:5}
+.logo{font-size:29px;font-weight:bold;color:#ff365d}
+input{background:#292a32;border:1px solid #444;color:white;padding:13px;border-radius:25px;outline:none}
+#search{width:40%}
+button{border:0;border-radius:22px;padding:11px 16px;background:#ff365d;color:white;cursor:pointer;font-weight:bold}
+button:hover{opacity:.85}
+.layout{display:flex}
+aside{width:205px;background:#191a20;min-height:100vh;padding:20px 12px;flex-shrink:0}
+aside button{display:block;width:100%;margin-bottom:10px;text-align:left;background:transparent}
+aside button:hover{background:#30313a}
+main{padding:25px;width:100%;min-width:0}
+h2{margin-bottom:20px}
+.categories{display:flex;gap:10px;margin-bottom:25px;flex-wrap:wrap}
+.categories button{background:#30313a}
+.categories button.active{background:white;color:black}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+.card{cursor:pointer;min-width:0}
+.thumb{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#292a32;margin-bottom:12px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.card h3{font-size:16px;margin-bottom:8px}
+.muted{color:#aaa;font-size:13px;margin-top:6px}
+#watch,#profile{display:none;max-width:950px;margin:auto}
+#video{width:100%;max-height:65vh;background:black;border-radius:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.actions button{background:#292a32}
+.actions button.active{background:#ff365d}
+.comment{background:#202129;padding:12px;border-radius:10px;margin:10px 0}
+.comment strong{color:#ff6580}
+#commentInput{width:75%;border-radius:10px}
+#upload{display:none}
+.profile-box{background:#202129;padding:25px;border-radius:15px;margin-bottom:20px}
+.profile-box h2{color:#ff6580}
+@media(max-width:650px){
+header{padding:10px;height:auto;flex-wrap:wrap}
+.logo{font-size:23px}
+#search{width:100%;order:3}
+aside{width:65px;padding:12px 4px}
+aside button{font-size:0;text-align:center;padding:12px 2px}
+main{padding:15px 10px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card h3{font-size:13px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">▶ Vidoo</div>
+<input id="search" placeholder="Rechercher une vidéo..." oninput="render()">
+<button onclick="document.getElementById('upload').click()">+ Publier</button>
+<input type="file" id="upload" accept="video/*">
+</header>
+
+<div class="layout">
+
+<aside>
+<button onclick="home()">🏠 Accueil</button>
+<button onclick="category('Tous')">🔥 Découvrir</button>
+<button onclick="category('Musique')">🎵 Musique</button>
+<button onclick="category('Gaming')">🎮 Gaming</button>
+<button onclick="category('Sport')">⚽ Sport</button>
+<button onclick="showProfile()">👤 Mon profil</button>
+</aside>
+
+<main>
+
+<section id="home">
+<h2>Découvre Vidoo</h2>
+
+<div class="categories">
+<button class="active" onclick="category('Tous')">Tout</button>
+<button onclick="category('Musique')">Musique</button>
+<button onclick="category('Gaming')">Gaming</button>
+<button onclick="category('Sport')">Sport</button>
+<button onclick="category('Divertissement')">Divertissement</button>
+</div>
+
+<div class="grid" id="grid"></div>
+</section>
+
+<section id="watch">
+<button onclick="home()">← Retour</button>
+<br><br>
+<video id="video" controls playsinline></video>
+<h2 id="title" style="margin-top:15px"></h2>
+<p id="author" class="muted"></p>
+
+<div class="actions">
+<button id="likeBtn" onclick="like()">❤️ J'aime <span id="likes">0</span></button>
+<button onclick="subscribe()">🔔 <span id="subText">S'abonner</span></button>
+</div>
+
+<p id="description" class="muted"></p>
+
+<h3 style="margin-top:25px">💬 Commentaires</h3>
+<br>
+<input id="commentInput" placeholder="Écris un commentaire...">
+<button onclick="addComment()">Envoyer</button>
+<div id="comments"></div>
+</section>
+
+<section id="profile">
+<button onclick="home()">← Retour</button>
+<br><br>
+<div class="profile-box">
+<h2>👤 Mon profil Vidoo</h2>
+<p id="profileName"></p>
+<br>
+<button onclick="changeName()">Modifier mon nom</button>
+</div>
+<h2>Mes abonnements</h2>
+<div id="subscriptions" class="muted"></div>
+<br>
+<h2>Mes vidéos publiées</h2>
+<div id="myVideos" class="grid"></div>
+</section>
+
+</main>
+</div>
+
+<script>
+const demoVideos = [
+{
+id:"v1",
+title:"Bienvenue sur Vidoo",
+author:"Vidoo",
+category:"Divertissement",
+description:"Bienvenue sur ta nouvelle plateforme vidéo !",
+thumbnail:"https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=600",
+url:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+},
+{
+id:"v2",
+title:"Découvre la musique",
+author:"Vidoo Music",
+category:"Musique",
+description:"Une vidéo de démonstration.",
+thumbnail:"https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=600",
+url:"https://www.w3schools.com/html/mov_bbb.mp4"
+},
+{
+id:"v3",
+title:"Gaming et divertissement",
+author:"Vidoo Gaming",
+category:"Gaming",
+description:"Une vidéo de démonstration.",
+thumbnail:"https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600",
+url:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+}
+];
+
+let videos=[...demoVideos];
+let current=null;
+let currentCategory="Tous";
+let uploadedIds=[];
+
+function read(key, fallback){
+try {
+return JSON.parse(localStorage.getItem(key)) ?? fallback;
+} catch {
+return fallback;
+}
+}
+
+function save(key,value){
+localStorage.setItem(key,JSON.stringify(value));
+}
+
+let userName=localStorage.getItem("vidooName")||"Utilisateur Vidoo";
+let likes=read("vidooLikes",{});
+let comments=read("vidooComments",{});
+let subscriptions=read("vidooSubs",[]);
+
+function render(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+const query=document.getElementById("search").value.toLowerCase();
+
+const filtered=videos.filter(v=>
+(v.title+" "+v.author).toLowerCase().includes(query)&&
+(currentCategory==="Tous"||v.category===currentCategory)
+);
+
+filtered.forEach(v=>{
+const card=document.createElement("div");
+card.className="card";
+
+const thumb=document.createElement("div");
+thumb.className="thumb";
+
+const img=document.createElement("img");
+img.src=v.thumbnail;
+img.alt=v.title;
+thumb.appendChild(img);
+
+const title=document.createElement("h3");
+title.textContent=v.title;
+
+const author=document.createElement("p");
+author.className="muted";
+author.textContent=v.author;
+
+card.append(thumb,title,author);
+card.onclick=()=>openVideo(v);
+grid.appendChild(card);
+});
+
+if(!filtered.length){
+grid.textContent="Aucune vidéo trouvée.";
+}
+}
+
+function hideSections(){
+["home","watch","profile"].forEach(id=>{
+document.getElementById(id).style.display="none";
+});
+}
+
+function home(){
+document.getElementById("video").pause();
+document.getElementById("video").removeAttribute("src");
+document.getElementById("video").load();
+hideSections();
+document.getElementById("home").style.display="block";
+render();
+}
+
+function category(cat){
+currentCategory=cat;
+home();
+document.querySelectorAll(".categories button").forEach(b=>{
+b.classList.toggle("active",b.textContent===cat|| (cat==="Tous"&&b.textContent==="Tout"));
+});
+}
+
+function openVideo(v){
+current=v;
+hideSections();
+document.getElementById("watch").style.display="block";
+
+const player=document.getElementById("video");
+player.pause();
+player.src=v.url;
+player.load();
+
+document.getElementById("title").textContent=v.title;
+document.getElementById("author").textContent="Publié par "+v.author;
+document.getElementById("description").textContent=v.description;
+
+updateActions();
+showComments();
+window.scrollTo(0,0);
+}
+
+function like(){
+if(!current)return;
+likes[current.id]=likes[current.id]||false;
+likes[current.id]=!likes[current.id];
+save("vidooLikes",likes);
+updateActions();
+}
+
+function subscribe(){
+if(!current||current.author===userName)return;
+if(subscriptions.includes(current.author)){
+subscriptions=subscriptions.filter(x=>x!==current.author);
+}else{
+subscriptions.push(current.author);
+}
+save("vidooSubs",subscriptions);
+updateActions();
+}
+
+function updateActions(){
+if(!current)return;
+const liked=!!likes[current.id];
+document.getElementById("likeBtn").classList.toggle("active",liked);
+document.getElementById("likes").textContent=liked?1:0;
+
+const subscribed=subscriptions.includes(current.author);
+document.getElementById("subText").textContent=
+subscribed?"Abonné":"S'abonner";
+
+document.getElementById("likeBtn").disabled=false;
+}
+
+function addComment(){
+if(!current)return;
+const input=document.getElementById("commentInput");
+const text=input.value.trim();
+if(!text)return;
+
+comments[current.id]=comments[current.id]||[];
+comments[current.id].push({
+author:userName,
+text:text
+});
+
+save("vidooComments",comments);
+input.value="";
+showComments();
+}
+
+function showComments(){
+const area=document.getElementById("comments");
+area.innerHTML="";
+
+(comments[current.id]||[]).forEach(c=>{
+const box=document.createElement("div");
+box.className="comment";
+
+const name=document.createElement("strong");
+name.textContent=c.author;
+
+const message=document.createElement("p");
+message.textContent=c.text;
+
+box.append(name,message);
+area.appendChild(box);
+});
+
+if(!area.children.length){
+area.textContent="Aucun commentaire pour le moment.";
+}
+}
+
+function showProfile(){
+hideSections();
+document.getElementById("profile").style.display="block";
+document.getElementById("profileName").textContent="Nom : "+userName;
+
+const sub=document.getElementById("subscriptions");
+sub.textContent=subscriptions.length?subscriptions.join(", "):"Tu ne suis aucune chaîne.";
+
+const grid=document.getElementById("myVideos");
+grid.innerHTML="";
+
+videos.filter(v=>uploadedIds.includes(v.id)).forEach(v=>{
+const card=document.createElement("div");
+card.className="card";
+
+const img=document.createElement("img");
+img.src=v.thumbnail;
+img.style.width="100%";
+img.style.borderRadius="12px";
+
+const title=document.createElement("h3");
+title.textContent=v.title;
+
+card.append(img,title);
+card.onclick=()=>openVideo(v);
+grid.appendChild(card);
+});
+}
+
+function changeName(){
+const name=prompt("Quel nom veux-tu utiliser ?",userName);
+if(name&&name.trim()){
+userName=name.trim().slice(0,40);
+localStorage.setItem("vidooName",userName);
+showProfile();
+}
+}
+
+document.getElementById("upload").addEventListener("change",function(e){
+const file=e.target.files[0];
+if(!file)return;
+
+if(!file.type.startsWith("video/")){
+alert("Choisis un fichier vidéo valide.");
+return;
+}
+
+const url=URL.createObjectURL(file);
+const id="upload-"+Date.now();
+
+const v={
+id,
+title:file.name.replace(/\.[^/.]+$/,""),
+author:userName,
+category:"Divertissement",
+description:"Vidéo publiée sur Vidoo.",
+thumbnail:"https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?w=600",
+url
+};
+
+videos.unshift(v);
+uploadedIds.push(id);
+currentCategory="Tous";
+document.getElementById("search").value="";
+home();
+alert("Ta vidéo a été ajoutée !");
+e.target.value="";
+});
+
+render();
+</script>
+
+</body>
+</html>()
